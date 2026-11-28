@@ -1,12 +1,14 @@
-// Judge0 CE (RapidAPI) client: runs source code against test cases.
+// Judge0 CE client: runs source code against test cases.
+// Uses a self-hosted Judge0 when JUDGE0_URL is set (exam mode), otherwise Judge0 CE on RapidAPI.
 const axios = require('axios');
 const { env } = require('../config/env');
 const { httpError } = require('../utils/httpError');
 
-const JUDGE0_HOST = 'judge0-ce.p.rapidapi.com';
-const BATCH_URL = `https://${JUDGE0_HOST}/submissions/batch`;
+const RAPIDAPI_HOST = 'judge0-ce.p.rapidapi.com';
+const selfHosted = Boolean(env.judge0.url);
+const BATCH_URL = `${selfHosted ? env.judge0.url : `https://${RAPIDAPI_HOST}`}/submissions/batch`;
 const POLL_INTERVAL_MS = 1000;
-const MAX_POLLS = 30;
+const MAX_POLLS = Math.max(1, Math.ceil(env.judge0.maxWaitMs / POLL_INTERVAL_MS));
 
 // Judge0 status_id values.
 const STATUS = { ACCEPTED: 3, WRONG_ANSWER: 4 };
@@ -24,7 +26,10 @@ const normalizeLanguage = (lang) => {
   return null;
 };
 
-const headers = () => ({ 'x-rapidapi-key': env.judge0Key, 'x-rapidapi-host': JUDGE0_HOST });
+const headers = () => {
+  if (!selfHosted) return { 'x-rapidapi-key': env.judge0Key, 'x-rapidapi-host': RAPIDAPI_HOST };
+  return env.judge0.authToken ? { 'X-Auth-Token': env.judge0.authToken } : {};
+};
 
 const runnerError = (error) => {
   const status = error.response?.status;
@@ -77,14 +82,20 @@ const waitForResults = async (tokens) => {
 };
 
 // Runs source code against test cases and returns the Judge0 results, in order.
+// Judge0 caps a batch at 20 submissions by default, so larger test sets are sent in chunks.
 const runAgainstTestCases = async (code, languageId, testCases) => {
-  const submitted = await submitBatch(
-    testCases.map((tc) => ({ source_code: code, language_id: languageId, stdin: tc.input, expected_output: tc.output }))
-  );
-  if (!Array.isArray(submitted) || submitted.some((s) => !s.token)) {
-    throw httpError(502, 'Code runner rejected the submission.', { expose: true });
+  const results = [];
+  for (let i = 0; i < testCases.length; i += env.judge0.batchSize) {
+    const chunk = testCases.slice(i, i + env.judge0.batchSize);
+    const submitted = await submitBatch(
+      chunk.map((tc) => ({ source_code: code, language_id: languageId, stdin: tc.input, expected_output: tc.output }))
+    );
+    if (!Array.isArray(submitted) || submitted.some((s) => !s.token)) {
+      throw httpError(502, 'Code runner rejected the submission.', { expose: true });
+    }
+    results.push(...(await waitForResults(submitted.map((s) => s.token))));
   }
-  return waitForResults(submitted.map((s) => s.token));
+  return results;
 };
 
-module.exports = { STATUS, getLanguageId, normalizeLanguage, runAgainstTestCases };
+module.exports = { STATUS, LANGUAGE_IDS, getLanguageId, normalizeLanguage, runAgainstTestCases };

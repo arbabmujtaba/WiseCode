@@ -1,9 +1,17 @@
-// Entry point: connect to MongoDB and Redis, then start HTTP + voice WebSocket server.
+// Entry point: connect to MongoDB and Redis, then start HTTP + WebSocket servers.
 const { env, assertRequiredEnv } = require('./config/env');
 const connectDB = require('./config/db');
 const redisClient = require('./config/redis');
 const app = require('./app');
-const { attachVoiceServer } = require('./services/ai/voiceProxy');
+const { rejectUpgrade } = require('./utils/ws');
+
+// WebSocket endpoints, routed by path. Voice needs the internet, so exam mode uses the live monitor instead.
+const upgradeRoutes = () => {
+  const routes = new Map();
+  if (env.exam.enabled) routes.set('/api/exam/live', require('./services/exam/live').handleUpgrade);
+  if (!env.isExamMode) routes.set('/api/ai/live', require('./services/ai/voiceProxy').createVoiceUpgradeHandler());
+  return routes;
+};
 
 const start = async () => {
   try {
@@ -18,8 +26,23 @@ const start = async () => {
       .then(() => console.log('Redis connected'))
       .catch((err) => console.error('Redis connect failed:', err.message));
 
-    const server = app.listen(env.port, () => console.log(`Server listening on port ${env.port}`));
-    attachVoiceServer(server); // ws://<host>/api/ai/live
+    const server = app.listen(env.port, () => console.log(`Server listening on port ${env.port} (${env.appMode} mode)`));
+    const routes = upgradeRoutes();
+    server.on('upgrade', (req, socket, head) => {
+      const { pathname } = new URL(req.url, 'http://localhost');
+      const handler = routes.get(pathname);
+      if (!handler) return rejectUpgrade(socket, 404, 'Not Found');
+      handler(req, socket, head);
+    });
+
+    if (env.exam.enabled) {
+      const judging = require('./services/exam/judging');
+      const sweeper = require('./services/exam/sweeper');
+      const recovered = await judging.recoverPending();
+      if (recovered) console.log(`Exams: re-judging ${recovered} pending submission(s)`);
+      sweeper.start();
+      console.log(`Exams enabled: Judge0 at ${env.judge0.url || 'RapidAPI'}, ${env.exam.judgeConcurrency} concurrent judge job(s)`);
+    }
 
     const shutdown = (signal) => {
       console.log(`${signal} received, shutting down`);

@@ -3,9 +3,14 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.exam.example
 !frontend/.env.production
 *.log
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Exam stack (generated secrets, backups)
+judge0/judge0.conf
+backups/

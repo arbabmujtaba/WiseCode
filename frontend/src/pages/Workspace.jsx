@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Editor from '@monaco-editor/react';
+import Editor from '../components/editor/CodeEditor';
 import { NavLink, useNavigate, useParams } from 'react-router';
 import {
   AudioLines,

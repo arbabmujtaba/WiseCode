@@ -323,13 +323,12 @@ class VoiceSession {
   }
 }
 
-// Attaches the /api/ai/live WebSocket endpoint to an existing HTTP server.
-const attachVoiceServer = (server) => {
+// Upgrade handler for the /api/ai/live WebSocket endpoint (routed by path in server.js).
+const createVoiceUpgradeHandler = () => {
   const wss = new WebSocket.WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
 
-  server.on('upgrade', async (req, socket, head) => {
+  const handleUpgrade = async (req, socket, head) => {
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname !== '/api/ai/live') return rejectUpgrade(socket, 404, 'Not Found');
     if (!isAllowedOrigin(req.headers.origin)) return rejectUpgrade(socket, 403, 'Forbidden origin');
     if (!env.gemini.key) return rejectUpgrade(socket, 503, 'Voice tutor is not configured');
 
@@ -367,7 +366,7 @@ const attachVoiceServer = (server) => {
       });
       client.on('error', () => session.close());
     });
-  });
+  };
 
   const heartbeat = setInterval(() => {
     for (const client of wss.clients) {
@@ -381,7 +380,7 @@ const attachVoiceServer = (server) => {
   }, 30000);
   wss.on('close', () => clearInterval(heartbeat));
 
-  return wss;
+  return handleUpgrade;
 };
 
-module.exports = { attachVoiceServer };
+module.exports = { createVoiceUpgradeHandler };

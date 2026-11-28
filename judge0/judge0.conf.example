@@ -1,0 +1,53 @@
+################################################################################
+# Judge0 CE 1.13.1 configuration for the WiseCode exam stack.
+# scripts/exam-init.sh copies this to judge0/judge0.conf (git-ignored) and fills in the
+# __PLACEHOLDERS__ with random secrets. Unset keys use Judge0's defaults; see the full
+# reference at https://github.com/judge0/judge0/blob/v1.13.1/judge0.conf
+################################################################################
+
+# ---- server ----
+JUDGE0_TELEMETRY_ENABLE=false
+ENABLE_WAIT_RESULT=false
+ENABLE_BATCHED_SUBMISSIONS=true
+MAX_SUBMISSION_BATCH_SIZE=20
+USE_DOCS_AS_HOMEPAGE=false
+
+# Lock down features students' code doesn't need.
+ENABLE_COMPILER_OPTIONS=false
+ENABLE_COMMAND_LINE_ARGUMENTS=false
+ENABLE_CALLBACKS=false
+ENABLE_ADDITIONAL_FILES=false
+ENABLE_SUBMISSION_DELETE=false
+ALLOW_ENABLE_NETWORK=false
+ENABLE_NETWORK=false
+
+# ---- workers ----
+# Parallel workers. Default 2*nproc; each runs one test case at a time.
+COUNT=
+MAX_QUEUE_SIZE=1000
+
+# ---- limits per test case ----
+CPU_TIME_LIMIT=5
+WALL_TIME_LIMIT=10
+MEMORY_LIMIT=256000
+MAX_PROCESSES_AND_OR_THREADS=60
+
+# ---- authentication (the app sends X-Auth-Token) ----
+AUTHN_HEADER=X-Auth-Token
+AUTHN_TOKEN=__JUDGE0_AUTH_TOKEN__
+
+# ---- Redis (judge0-redis service) ----
+REDIS_HOST=judge0-redis
+REDIS_PORT=6379
+REDIS_PASSWORD=__JUDGE0_REDIS_PASSWORD__
+
+# ---- PostgreSQL (judge0-db service) ----
+POSTGRES_HOST=judge0-db
+POSTGRES_PORT=5432
+POSTGRES_DB=judge0
+POSTGRES_USER=judge0
+POSTGRES_PASSWORD=__JUDGE0_POSTGRES_PASSWORD__
+
+# ---- Rails ----
+RAILS_ENV=production
+SECRET_KEY_BASE=__JUDGE0_SECRET_KEY_BASE__

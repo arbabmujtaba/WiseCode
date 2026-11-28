@@ -1,0 +1,34 @@
+# WiseCode exam-mode image: builds the React app and serves it from the backend on one port.
+# Built by docker-compose.exam.yml. Building needs internet (npm); running does not.
+
+# ---- frontend build ----
+FROM node:22-bookworm-slim AS web
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+# Same-origin API. Overrides frontend/.env.production, which points at the online (Render) API.
+ENV VITE_API_URL=/api
+RUN npm run build
+
+# ---- backend dependencies (bcrypt may need to compile) ----
+FROM node:22-bookworm-slim AS deps
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app/backend
+COPY backend/package.json backend/package-lock.json ./
+COPY backend/shims ./shims
+RUN npm ci --omit=dev --no-audit --no-fund
+
+# ---- runtime ----
+FROM node:22-bookworm-slim
+ENV NODE_ENV=production APP_MODE=exam PORT=3000
+WORKDIR /app/backend
+COPY --from=deps /app/backend/node_modules ./node_modules
+COPY backend/ ./
+COPY --from=web /app/frontend/dist /app/frontend/dist
+RUN rm -rf .env test/fixtures/*.log && chown -R node:node /app
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "src/server.js"]

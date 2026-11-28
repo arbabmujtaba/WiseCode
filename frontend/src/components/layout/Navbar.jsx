@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
-import { LayoutDashboard, ListChecks, LogOut, Menu, Moon, Rss, Shield, Sun, Trophy, User } from 'lucide-react';
+import { Check, Home as HomeIcon, LayoutDashboard, ListChecks, LogOut, Menu, Palette, Rss, Shield, Trophy, User } from 'lucide-react';
 import { logoutUser } from '../../store/authSlice';
 import { useTheme } from '../../hooks/useTheme';
 import { clearProblemCache } from '../../hooks/useProblems';
@@ -10,18 +10,39 @@ import { StreakChip } from '../achievements';
 import { useToast } from '../ui/Toast';
 import { Logo } from '../ui';
 import Dropdown from '../ui/Dropdown';
+import ModeSwitcher from './ModeSwitcher';
 
+const Swatch = ({ colors }) => (
+  <span className="swatch" aria-hidden="true">
+    {colors.map((c) => (
+      <span key={c} style={{ background: c }} />
+    ))}
+  </span>
+);
+
+// Theme picker. The switch animates as a circle growing from the clicked item.
 export function ThemeToggle() {
-  const { isDark, toggle } = useTheme();
+  const { theme, themes, setTheme } = useTheme();
+  const current = themes.find((t) => t.id === theme) || themes[0];
   return (
-    <button
-      className="btn btn-ghost btn-sm btn-circle"
-      onClick={toggle}
-      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-      title={isDark ? 'Light theme' : 'Dark theme'}
-    >
-      {isDark ? <Sun size={18} /> : <Moon size={18} />}
-    </button>
+    <Dropdown label={`Theme: ${current.label}`} className="w-48" trigger={<Palette size={18} className="text-base-content/80" />}>
+      <li className="menu-title">Theme</li>
+      {themes.map((t) => (
+        <li key={t.id}>
+          <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={t.id === theme}
+            onClick={(e) => setTheme(t.id, { x: e.clientX, y: e.clientY })}
+            className={t.id === theme ? 'text-primary' : ''}
+          >
+            <Swatch colors={t.swatch} />
+            <span className="flex-1">{t.label}</span>
+            {t.id === theme && <Check size={14} />}
+          </button>
+        </li>
+      ))}
+    </Dropdown>
   );
 }
 
@@ -88,7 +109,36 @@ export function UserMenu() {
 }
 
 const navCls = ({ isActive }) =>
-  `btn btn-sm btn-ghost gap-2 font-medium ${isActive ? 'bg-base-200 text-primary' : 'text-base-content/70'}`;
+  `btn btn-sm btn-ghost relative z-10 gap-2 font-medium hover:bg-transparent ${isActive ? 'text-primary' : 'text-base-content/70 hover:text-base-content'}`;
+
+// Desktop nav links with a pill that slides to the active link.
+function NavLinks({ links }) {
+  const wrap = useRef(null);
+  const { pathname } = useLocation();
+  const [pill, setPill] = useState(null);
+
+  useLayoutEffect(() => {
+    const place = () => {
+      const active = wrap.current?.querySelector('a[aria-current="page"]');
+      if (!active) return setPill(null);
+      setPill({ left: active.offsetLeft, width: active.offsetWidth });
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [pathname, links.length]);
+
+  return (
+    <div ref={wrap} className="relative hidden items-center gap-1 md:flex">
+      <span className="nav-pill" style={{ left: pill?.left ?? 0, width: pill?.width ?? 0, opacity: pill ? 1 : 0 }} aria-hidden="true" />
+      {links.map(({ to, label, icon: Icon, end }) => (
+        <NavLink key={to} to={to} end={end} className={navCls} title={label}>
+          <Icon size={16} /> <span className="sr-only lg:not-sr-only">{label}</span>
+        </NavLink>
+      ))}
+    </div>
+  );
+}
 
 // Streak + daily goal indicator shared by the navbar and the workspace top bar.
 export function ProgressChip() {
@@ -97,17 +147,16 @@ export function ProgressChip() {
 }
 
 export default function Navbar() {
-  const { user } = useSelector((s) => s.auth);
   const links = [
-    { to: '/', label: 'Problems', icon: ListChecks, end: true },
+    { to: '/', label: 'Home', icon: HomeIcon, end: true },
+    { to: '/problems', label: 'Problems', icon: ListChecks },
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/feed', label: 'Feed', icon: Rss },
     { to: '/achievements', label: 'Achievements', icon: Trophy },
-    ...(user?.role === 'admin' ? [{ to: '/admin', label: 'Admin', icon: Shield }] : []),
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-base-300 bg-base-100/80 backdrop-blur">
+    <header className="glass-header sticky top-0 z-40">
       <nav className="navbar mx-auto max-w-7xl gap-2 px-4" aria-label="Main">
         <div className="flex flex-1 items-center gap-4 lg:gap-6">
           <div className="md:hidden">
@@ -122,15 +171,10 @@ export default function Navbar() {
             </Dropdown>
           </div>
           <Logo />
-          <div className="hidden items-center gap-1 md:flex">
-            {links.map(({ to, label, icon: Icon, end }) => (
-              <NavLink key={to} to={to} end={end} className={navCls} title={label}>
-                <Icon size={16} /> <span className="sr-only lg:not-sr-only">{label}</span>
-              </NavLink>
-            ))}
-          </div>
+          <NavLinks links={links} />
         </div>
         <div className="flex items-center gap-1">
+          <ModeSwitcher compact />
           <ProgressChip />
           <ThemeToggle />
           <UserMenu />

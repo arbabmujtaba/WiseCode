@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/motion.css";
 
 @plugin "daisyui" {
   themes: false;
@@ -30,9 +31,9 @@
   --color-warning-content: oklch(22% 0.05 80);
   --color-error: oklch(67% 0.2 22);
   --color-error-content: oklch(98% 0.01 22);
-  --radius-selector: 0.5rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.85rem;
+  --radius-selector: 0.6rem;
+  --radius-field: 0.6rem;
+  --radius-box: 1rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -63,14 +64,127 @@
   --color-warning-content: oklch(25% 0.05 75);
   --color-error: oklch(58% 0.21 25);
   --color-error-content: oklch(98% 0.01 25);
-  --radius-selector: 0.5rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.85rem;
+  --radius-selector: 0.6rem;
+  --radius-field: 0.6rem;
+  --radius-box: 1rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
   --depth: 1;
   --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "wisecode-midnight";
+  color-scheme: dark;
+  --color-base-100: oklch(18% 0.035 255);
+  --color-base-200: oklch(14.5% 0.03 255);
+  --color-base-300: oklch(25% 0.04 255);
+  --color-base-content: oklch(93% 0.012 250);
+  --color-primary: oklch(66% 0.19 258);
+  --color-primary-content: oklch(98% 0.01 258);
+  --color-secondary: oklch(80% 0.13 205);
+  --color-secondary-content: oklch(18% 0.03 205);
+  --color-accent: oklch(74% 0.15 300);
+  --color-accent-content: oklch(18% 0.03 300);
+  --color-neutral: oklch(27% 0.04 255);
+  --color-neutral-content: oklch(92% 0.01 250);
+  --color-info: oklch(72% 0.14 235);
+  --color-info-content: oklch(18% 0.03 235);
+  --color-success: oklch(74% 0.17 155);
+  --color-success-content: oklch(18% 0.04 155);
+  --color-warning: oklch(82% 0.16 80);
+  --color-warning-content: oklch(22% 0.05 80);
+  --color-error: oklch(67% 0.2 22);
+  --color-error-content: oklch(98% 0.01 22);
+  --radius-selector: 0.6rem;
+  --radius-field: 0.6rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+@plugin "daisyui/theme" {
+  name: "wisecode-sunset";
+  color-scheme: dark;
+  --color-base-100: oklch(19% 0.025 15);
+  --color-base-200: oklch(15.5% 0.02 15);
+  --color-base-300: oklch(26% 0.03 15);
+  --color-base-content: oklch(94% 0.012 40);
+  --color-primary: oklch(70% 0.19 12);
+  --color-primary-content: oklch(98% 0.01 12);
+  --color-secondary: oklch(80% 0.16 70);
+  --color-secondary-content: oklch(20% 0.04 70);
+  --color-accent: oklch(74% 0.16 310);
+  --color-accent-content: oklch(18% 0.03 310);
+  --color-neutral: oklch(28% 0.03 15);
+  --color-neutral-content: oklch(92% 0.01 20);
+  --color-info: oklch(72% 0.14 235);
+  --color-info-content: oklch(18% 0.03 235);
+  --color-success: oklch(74% 0.17 155);
+  --color-success-content: oklch(18% 0.04 155);
+  --color-warning: oklch(82% 0.16 80);
+  --color-warning-content: oklch(22% 0.05 80);
+  --color-error: oklch(67% 0.2 22);
+  --color-error-content: oklch(98% 0.01 22);
+  --radius-selector: 0.6rem;
+  --radius-field: 0.6rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+@plugin "daisyui/theme" {
+  name: "wisecode-forest";
+  color-scheme: dark;
+  --color-base-100: oklch(19% 0.025 165);
+  --color-base-200: oklch(15.5% 0.02 165);
+  --color-base-300: oklch(26% 0.03 165);
+  --color-base-content: oklch(93% 0.012 150);
+  --color-primary: oklch(74% 0.17 158);
+  --color-primary-content: oklch(18% 0.04 158);
+  --color-secondary: oklch(84% 0.17 125);
+  --color-secondary-content: oklch(20% 0.04 125);
+  --color-accent: oklch(78% 0.12 205);
+  --color-accent-content: oklch(18% 0.03 205);
+  --color-neutral: oklch(28% 0.03 165);
+  --color-neutral-content: oklch(92% 0.01 160);
+  --color-info: oklch(72% 0.14 235);
+  --color-info-content: oklch(18% 0.03 235);
+  --color-success: oklch(74% 0.17 155);
+  --color-success-content: oklch(18% 0.04 155);
+  --color-warning: oklch(82% 0.16 80);
+  --color-warning-content: oklch(22% 0.05 80);
+  --color-error: oklch(67% 0.2 22);
+  --color-error-content: oklch(98% 0.01 22);
+  --radius-selector: 0.6rem;
+  --radius-field: 0.6rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+/* Self-hosted fonts (no CDN, so exam mode works offline). Both OFL-licensed. */
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
 }
 
 @theme {
@@ -86,7 +200,10 @@ body,
 
 body {
   @apply bg-base-200 text-base-content antialiased;
+  font-feature-settings: "cv11", "ss01", "ss03";
 }
+
+/* The motion system and component polish live in their own file. */
 
 /* Decorative gradient used on hero/auth surfaces */
 .bg-grid {

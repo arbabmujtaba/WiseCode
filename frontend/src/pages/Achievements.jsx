@@ -33,7 +33,7 @@ function Achievements() {
           </h1>
           <p className="text-base-content/60">Daily goals, streaks, badges and milestones.</p>
         </div>
-        <NavLink to="/" className="btn btn-primary btn-sm">
+        <NavLink to="/problems" className="btn btn-primary btn-sm">
           Solve a problem
         </NavLink>
       </div>

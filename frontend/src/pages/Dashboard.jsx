@@ -144,7 +144,7 @@ function Dashboard() {
           <h1 className="text-3xl font-bold">Dashboard</h1>
           <p className="text-base-content/60">Your progress at a glance.</p>
         </div>
-        <NavLink to="/" className="btn btn-primary btn-sm">
+        <NavLink to="/problems" className="btn btn-primary btn-sm">
           Continue practising
         </NavLink>
       </div>

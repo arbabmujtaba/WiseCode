@@ -11,7 +11,12 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "seed:users": "node scripts/seedUsers.js"
+    "seed:users": "node scripts/seedUsers.js",
+    "test": "node --test test/*.test.js",
+    "exam:sync-problems": "node scripts/syncProblems.js",
+    "exam:create-admin": "node scripts/createAdmin.js",
+    "exam:smoke": "node scripts/examSmokeTest.js",
+    "exam:mock-judge0": "node test/fixtures/mockJudge0.js"
   },
   "overrides": {
     "buffer-equal-constant-time": "$buffer-equal-constant-time"

@@ -1,11 +1,18 @@
 import { useMemo } from 'react';
 import { NavLink } from 'react-router';
-import { FilePlus2, Library, ListChecks, Video, Settings2 } from 'lucide-react';
+import { FilePlus2, GraduationCap, Library, ListChecks, Video, Settings2 } from 'lucide-react';
 import { useProblems } from '../../hooks/useProblems';
 import { DIFFICULTIES, difficultyMeta } from '../../lib/constants';
 import { ErrorState, PageSpinner, StatCard } from '../../components/ui';
 
 const ACTIONS = [
+  {
+    to: '/host',
+    title: 'Exams',
+    text: 'Create exams, choose questions per group, monitor students live and export results.',
+    icon: GraduationCap,
+    tone: 'text-accent bg-accent/10',
+  },
   {
     to: '/admin/create',
     title: 'Create problem',
@@ -65,7 +72,7 @@ function AdminDashboard() {
         ))}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         {ACTIONS.map(({ to, title, text, icon: Icon, tone }) => (
           <NavLink
             key={to}

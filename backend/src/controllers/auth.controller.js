@@ -10,7 +10,7 @@ const SESSION_SECONDS = 24 * 60 * 60;
 const cookieOptions = () => ({
   httpOnly: true,
   sameSite: env.cookieSameSite,
-  secure: env.isProduction,
+  secure: env.cookieSecure,
   maxAge: SESSION_SECONDS * 1000,
 });
 
@@ -38,6 +38,9 @@ const issueSession = (res, user) => {
 const duplicateEmail = (err) => err?.code === 11000;
 
 const register = async (req, res) => {
+  if (env.isExamMode) {
+    return res.status(403).json({ message: 'Self-registration is disabled in exam mode. Ask the exam host for access.' });
+  }
   try {
     validateRegistration(req.body);
     const { firstName, lastName, emailId, password } = req.body;

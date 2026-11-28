@@ -25,7 +25,7 @@ export default function FormField({ label, error, type = 'text', id, registratio
         {isPassword && (
           <button
             type="button"
-            className="btn btn-ghost btn-xs btn-circle absolute top-1/2 right-2 z-10 -translate-y-1/2"
+            className="btn btn-ghost btn-xs btn-circle absolute inset-y-0 right-2 z-10 my-auto"
             onClick={() => setShow((s) => !s)}
             aria-label={show ? 'Hide password' : 'Show password'}
           >

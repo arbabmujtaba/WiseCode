@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Bot, CheckCircle2, Code2, PlayCircle, Trophy } from 'lucide-react';
 import { Logo } from '../ui';
 import { ThemeToggle } from './Navbar';
+import ModeSwitcher from './ModeSwitcher';
 import { CursorFollower, FloatingShapes, ParticleGlobe, usePointerMotion } from './AuthScene';
 
 const FEATURES = [
@@ -70,7 +71,10 @@ export default function AuthLayout({ title, subtitle, children }) {
           <span className="lg:hidden">
             <Logo />
           </span>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <ModeSwitcher showAdmin compact />
+            <ThemeToggle />
+          </div>
         </div>
         <div className="auth-stage flex flex-1 items-center justify-center px-4 pb-16">
           <div ref={cardRef} className="auth-card w-full max-w-md p-8 sm:p-10">
