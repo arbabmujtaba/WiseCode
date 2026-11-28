@@ -12,11 +12,15 @@ const isRetryable = (err) =>
   );
 
 // Calls the REST API directly so overload errors (503) surface immediately instead of being retried silently.
-const generateWithModel = async (model, contents, systemInstruction) => {
+const generateWithModel = async (model, contents, systemInstruction, generationConfig) => {
   try {
     const { data } = await axios.post(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      { contents, systemInstruction: { parts: [{ text: systemInstruction }] } },
+      {
+        contents,
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        ...(generationConfig ? { generationConfig } : {}),
+      },
       { headers: { 'x-goog-api-key': env.gemini.key }, timeout: env.gemini.textTimeoutMs }
     );
     return data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
@@ -28,11 +32,12 @@ const generateWithModel = async (model, contents, systemInstruction) => {
 };
 
 // Tries the configured models in order and returns the first reply.
-const generate = async (contents, systemInstruction) => {
+// `generationConfig` is optional (e.g. { responseMimeType: 'application/json', responseSchema }).
+const generate = async (contents, systemInstruction, generationConfig) => {
   let lastErr;
   for (const model of env.gemini.textModels) {
     try {
-      return await generateWithModel(model, contents, systemInstruction);
+      return await generateWithModel(model, contents, systemInstruction, generationConfig);
     } catch (err) {
       lastErr = err;
       if (!isRetryable(err)) throw err;
@@ -40,6 +45,21 @@ const generate = async (contents, systemInstruction) => {
     }
   }
   throw lastErr;
+};
+
+// Like generate(), but asks for JSON matching `responseSchema` and parses it.
+const generateJson = async (contents, systemInstruction, responseSchema) => {
+  const text = await generate(contents, systemInstruction, {
+    responseMimeType: 'application/json',
+    responseSchema,
+    temperature: 0.4,
+  });
+  try {
+    // Some models wrap JSON in a fenced block despite the MIME type.
+    return JSON.parse(String(text).replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ''));
+  } catch {
+    throw new Error('INTERNAL: Gemini returned malformed JSON');
+  }
 };
 
 // Keep only well-formed { role, parts: [{ text }] } entries, trimmed to a sane size.
@@ -60,4 +80,4 @@ const describeGeminiError = (err) => {
   return [500, 'AI tutor failed to respond. Please try again.'];
 };
 
-module.exports = { generate, sanitizeMessages, describeGeminiError };
+module.exports = { generate, generateJson, sanitizeMessages, describeGeminiError };

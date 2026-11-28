@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { CalendarDays, CheckCircle2, Flame, History, Send, Target, Trash2 } from 'lucide-react';
 import axiosClient, { getErrorMessage } from '../api/client';
 import { useProblems, clearProblemCache } from '../hooks/useProblems';
+import { clearProgressCache } from '../hooks/useProgress';
 import { deleteAccount } from '../store/authSlice';
 import { DIFFICULTIES, difficultyMeta, submissionLanguageLabel, tagLabel } from '../lib/constants';
 import { dayKey, formatMemory, formatRuntime, timeAgo } from '../lib/format';
@@ -126,6 +127,7 @@ function Dashboard() {
     setDeleting(false);
     if (deleteAccount.fulfilled.match(res)) {
       clearProblemCache();
+      clearProgressCache();
       toast.success('Your account was deleted');
       navigate('/signup');
     } else {

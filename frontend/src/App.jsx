@@ -10,6 +10,8 @@ import Signup from './pages/Signup';
 import Problems from './pages/Problems';
 import Dashboard from './pages/Dashboard';
 import Workspace from './pages/Workspace';
+import Feed from './pages/Feed';
+import Achievements from './pages/Achievements';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminProblems from './pages/admin/AdminProblems';
 import ProblemForm from './pages/admin/ProblemForm';
@@ -44,6 +46,8 @@ function App() {
       <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
         <Route index element={<Problems />} />
         <Route path="dashboard" element={<Dashboard />} />
+        <Route path="feed" element={<Feed />} />
+        <Route path="achievements" element={<Achievements />} />
 
         <Route path="admin" element={<RequireAdmin />}>
           <Route index element={<AdminDashboard />} />

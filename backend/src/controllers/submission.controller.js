@@ -3,6 +3,7 @@ const Problem = require('../models/Problem');
 const Submission = require('../models/Submission');
 const { STATUS, getLanguageId, normalizeLanguage, runAgainstTestCases } = require('../services/judge0');
 const { sendError } = require('../utils/httpError');
+const { safeEvaluate } = require('../services/achievements');
 
 const MAX_CODE_LENGTH = 100000;
 
@@ -25,8 +26,9 @@ const summarise = (testResult) => {
   let memory = 0;
   let status = 'accepted';
   let errorMessage = '';
+  let failedIndex = -1;
 
-  for (const test of testResult) {
+  for (const [i, test] of testResult.entries()) {
     runtime += parseFloat(test.time) || 0;
     memory = Math.max(memory, test.memory || 0);
     if (test.status_id === STATUS.ACCEPTED) {
@@ -36,11 +38,12 @@ const summarise = (testResult) => {
     if (status === 'accepted') {
       // 4 = Wrong Answer; anything else (compile error, runtime error, TLE) is an error.
       status = test.status_id === STATUS.WRONG_ANSWER ? 'wrong' : 'error';
+      failedIndex = i;
       errorMessage =
         test.compile_output || test.stderr || test.message || test.status?.description || 'Wrong answer';
     }
   }
-  return { passed, runtime: Number(runtime.toFixed(3)), memory, status, errorMessage };
+  return { passed, runtime: Number(runtime.toFixed(3)), memory, status, errorMessage, failedIndex };
 };
 
 const submitCode = async (req, res) => {
@@ -80,6 +83,7 @@ const submitCode = async (req, res) => {
     submission.errorMessage = summary.errorMessage;
     submission.runtime = summary.runtime;
     submission.memory = summary.memory;
+    submission.failedTestIndex = summary.failedIndex;
     await submission.save();
 
     const accepted = summary.status === 'accepted';
@@ -87,6 +91,9 @@ const submitCode = async (req, res) => {
       req.result.problemSolved.push(problemId);
       await req.result.save();
     }
+
+    // Streak, daily goal and any badges this submission unlocked (null if evaluation failed).
+    const progress = await safeEvaluate(req.result, { timezone: req.get('x-timezone') });
 
     res.status(201).json({
       accepted,
@@ -97,6 +104,7 @@ const submitCode = async (req, res) => {
       memory: summary.memory,
       errorMessage: summary.errorMessage,
       submissionId: submission._id,
+      progress,
     });
   } catch (err) {
     sendError(res, err);
@@ -147,7 +155,7 @@ const submissionHistory = async (req, res) => {
     const submissions = await Submission.find({ userId: req.result._id })
       .sort({ createdAt: -1 })
       .limit(limit)
-      .select('-code')
+      .select('-code -failedTestIndex')
       .populate({ path: 'problemId', select: '_id title difficulty tags' })
       .lean();
     res.status(200).json(submissions);

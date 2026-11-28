@@ -23,7 +23,8 @@ const Metrics = ({ runtime, memory }) => (
 );
 
 // Before running: show visible test inputs. After running: per-case verdicts.
-export function TestcasePanel({ examples, result }) {
+// `footer` renders below the results (e.g. smart hints).
+export function TestcasePanel({ examples, result, footer }) {
   const [active, setActive] = useState(0);
   const cases = result?.testCases?.length ? result.testCases : null;
   const count = cases ? cases.length : examples.length;
@@ -99,11 +100,13 @@ export function TestcasePanel({ examples, result }) {
       ) : (
         <p className="text-sm text-base-content/60">No example test cases.</p>
       )}
+
+      {result && footer}
     </div>
   );
 }
 
-export function ResultPanel({ result }) {
+export function ResultPanel({ result, footer }) {
   if (!result) {
     return (
       <p className="text-sm text-base-content/60">
@@ -151,6 +154,7 @@ export function ResultPanel({ result }) {
         {result.accepted && <p className="mt-3 text-sm">Great work — this problem is now marked as solved. 🎉</p>}
       </div>
       {result.errorMessage && <Block label="Details" tone="text-error">{result.errorMessage}</Block>}
+      {footer}
     </div>
   );
 }

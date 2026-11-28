@@ -42,7 +42,19 @@ const userSchema = new Schema({
 
 userSchema.post('findOneAndDelete', async function (userInfo) {
     if (userInfo) {
-      await mongoose.model('submission').deleteMany({ userId: userInfo._id });
+      const id = userInfo._id;
+      // Required lazily: these models are not needed until an account is deleted.
+      const Post = require('./Post');
+      await Promise.all([
+        mongoose.model('submission').deleteMany({ userId: id }),
+        require('./Progress').deleteMany({ userId: id }),
+        require('./Explanation').deleteMany({ userId: id }),
+        Post.deleteMany({ author: id }),
+        Post.updateMany(
+          { $or: [{ likes: id }, { participants: id }, { 'comments.author': id }] },
+          { $pull: { likes: id, participants: id, comments: { author: id } } }
+        ),
+      ]);
     }
 });
 

@@ -4,6 +4,7 @@ const Problem = require('../models/Problem');
 const User = require('../models/User');
 const Submission = require('../models/Submission');
 const SolutionVideo = require('../models/SolutionVideo');
+const Explanation = require('../models/Explanation');
 const { httpError, sendError } = require('../utils/httpError');
 
 // Runs every reference solution against the visible test cases; throws if any fails.
@@ -94,6 +95,7 @@ const deleteProblem = async (req, res) => {
     await Promise.all([
       Submission.deleteMany({ problemId: id }),
       SolutionVideo.deleteMany({ problemId: id }),
+      Explanation.deleteMany({ problemId: id }),
       User.updateMany({ problemSolved: id }, { $pull: { problemSolved: id } }),
     ]);
 
@@ -161,6 +163,7 @@ const submittedProblem = async (req, res) => {
     if (!mongoose.isValidObjectId(problemId)) return res.status(400).json({ message: 'Invalid problem id' });
 
     const submissions = await Submission.find({ userId: req.result._id, problemId })
+      .select('-failedTestIndex')
       .sort({ createdAt: -1 })
       .lean();
     res.status(200).json(submissions);

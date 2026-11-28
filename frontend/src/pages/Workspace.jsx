@@ -12,6 +12,7 @@ import {
   Eye,
   FileText,
   History,
+  Lightbulb,
   ListChecks,
   Lock,
   Minus,
@@ -29,7 +30,7 @@ import { useTheme } from '../hooks/useTheme';
 import { useIsDesktop, useSplit } from '../hooks/useSplit';
 import { useToast } from '../components/ui/Toast';
 import { DifficultyBadge, ErrorState, Logo, PageSpinner } from '../components/ui';
-import { ThemeToggle, UserMenu } from '../components/layout/Navbar';
+import { ProgressChip, ThemeToggle, UserMenu } from '../components/layout/Navbar';
 import SubmissionHistory from '../components/workspace/SubmissionHistory';
 import AiChat from '../components/workspace/AiChat';
 import Editorial from '../components/workspace/Editorial';
@@ -39,9 +40,15 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import VoicePanel from '../components/voice/VoicePanel';
 import VoiceDock from '../components/voice/VoiceDock';
 import { useVoiceSession } from '../hooks/useVoiceSession';
+import { useCelebrate } from '../hooks/useCelebrate';
+import ExplainApproach from '../components/workspace/ExplainApproach';
+import SmartHints, { clearHints } from '../components/workspace/SmartHints';
+import AcceptedActions from '../components/workspace/AcceptedActions';
+import ShareDialog from '../components/feed/ShareDialog';
 
 const LEFT_TABS = [
   { id: 'description', label: 'Description', icon: FileText },
+  { id: 'explain', label: 'Explain', icon: Lightbulb },
   { id: 'editorial', label: 'Editorial', icon: Video },
   { id: 'solutions', label: 'Solutions', icon: BookOpen },
   { id: 'submissions', label: 'Submissions', icon: History },
@@ -121,9 +128,22 @@ function Solutions({ problem, solved }) {
   );
 }
 
-function Description({ problem, solved }) {
+function Description({ problem, solved, onExplain }) {
   return (
     <article className="space-y-6">
+      {!solved && (
+        <aside className="flex flex-wrap items-center gap-3 rounded-box border border-warning/30 bg-warning/5 p-3">
+          <Lightbulb size={18} className="shrink-0 text-warning" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="font-semibold">Plan first.</span>{' '}
+            <span className="text-base-content/70">Explain your approach out loud and get AI feedback before you write code.</span>
+          </p>
+          <button className="btn btn-warning btn-xs" onClick={onExplain}>
+            Explain approach
+          </button>
+        </aside>
+      )}
+
       <header>
         <h1 className="text-2xl font-bold">{problem.title}</h1>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -202,7 +222,10 @@ const Workspace = () => {
   const [historyKey, setHistoryKey] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState('');
+  const [promptNonce, setPromptNonce] = useState(0);
+  const [share, setShare] = useState(null);
   const editorRef = useRef(null);
+  const celebrate = useCelebrate();
 
   // Latest editor/run state, read by the voice tutor on demand.
   const liveState = useRef({});
@@ -290,14 +313,17 @@ const Workspace = () => {
       try {
         const { data } = await axiosClient.post(`/submission/${kind}/${problem._id}`, { code, language });
         if (kind === 'run') {
-          setRunResult(data);
+          // Keep the exact code that produced this result for smart hints.
+          setRunResult({ ...data, code, language });
         } else {
           setSubmitResult(data);
           setHistoryKey((k) => k + 1);
           if (data.accepted) {
             markSolved(problem._id);
+            clearHints(problem._id);
             toast.success('Accepted! Problem solved 🎉');
           }
+          celebrate(data.progress);
         }
       } catch (e) {
         const error = getErrorMessage(e, kind === 'run' ? 'Unable to run code.' : 'Unable to submit code.');
@@ -307,7 +333,7 @@ const Workspace = () => {
         setRunning(null);
       }
     },
-    [running, problem, code, language, toast]
+    [running, problem, code, language, toast, celebrate]
   );
 
   // Keep the latest handler for Monaco/global shortcuts.
@@ -346,6 +372,30 @@ const Workspace = () => {
     toast.info('Submission loaded into the editor');
   };
 
+  // Sends a prepared question to the AI tutor tab (remounts the chat so it is always sent).
+  const askTutor = (text) => {
+    if (voice.active) voice.stop();
+    setPendingPrompt(text);
+    setPromptNonce((n) => n + 1);
+    setLeftTab('ai');
+  };
+
+  // Scrolls the editor to a line and selects it (used by smart hints).
+  const focusLine = (line) => {
+    const editor = editorRef.current;
+    const model = editor?.getModel?.();
+    if (!editor || !model || line > model.getLineCount()) return;
+    editor.revealLineInCenter(line);
+    editor.setSelection({ startLineNumber: line, startColumn: 1, endLineNumber: line, endColumn: model.getLineMaxColumn(line) });
+    editor.focus();
+  };
+
+  const startCoding = () => {
+    const editor = editorRef.current;
+    editor?.getDomNode?.()?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    editor?.focus();
+  };
+
   const resetCode = () => {
     setCode(starterFor(problem, language));
     localStorage.removeItem(draftKey(problem._id, language));
@@ -379,7 +429,17 @@ const Workspace = () => {
         ))}
       </div>
       <div className={`scroll-thin min-h-0 flex-1 p-5 ${leftTab === 'ai' || leftTab === 'voice' ? 'flex flex-col' : 'overflow-y-auto'}`}>
-        {leftTab === 'description' && <Description problem={problem} solved={isSolved} />}
+        {leftTab === 'description' && <Description problem={problem} solved={isSolved} onExplain={() => setLeftTab('explain')} />}
+        {leftTab === 'explain' && (
+          <ExplainApproach
+            key={problem._id}
+            problem={problem}
+            voiceActive={voice.active}
+            onStopVoice={voice.stop}
+            onStartCoding={startCoding}
+            onDiscuss={askTutor}
+          />
+        )}
         {leftTab === 'editorial' && (
           <Editorial secureUrl={problem.secureUrl} thumbnailUrl={problem.thumbnailUrl} duration={problem.duration} />
         )}
@@ -389,7 +449,7 @@ const Workspace = () => {
         )}
         {leftTab === 'ai' && (
           <AiChat
-            key={problem._id}
+            key={`${problem._id}:${promptNonce}`}
             problem={problem}
             getCode={() => code}
             language={language}
@@ -402,7 +462,10 @@ const Workspace = () => {
             voice={voice}
             onUseTextChat={(text) => {
               if (voice.active) voice.stop();
-              if (text) setPendingPrompt(text);
+              if (text) {
+                setPendingPrompt(text);
+                setPromptNonce((n) => n + 1);
+              }
               setLeftTab('ai');
             }}
           />
@@ -518,9 +581,43 @@ const Workspace = () => {
               {running === 'run' ? 'Running against examples…' : 'Judging against hidden test cases…'}
             </div>
           ) : consoleTab === 'testcase' ? (
-            <TestcasePanel key={problem._id} examples={problem.visibleTestCases || []} result={runResult} />
+            <TestcasePanel
+              key={problem._id}
+              examples={problem.visibleTestCases || []}
+              result={runResult}
+              footer={
+                runResult && !runResult.error && !runResult.success ? (
+                  <SmartHints
+                    key={`run:${problem._id}`}
+                    problemId={problem._id}
+                    kind="run"
+                    request={{ code: runResult.code, language: runResult.language, run: summariseResult(runResult, 'run') }}
+                    onFocusLine={focusLine}
+                    onAskTutor={askTutor}
+                  />
+                ) : null
+              }
+            />
           ) : (
-            <ResultPanel result={submitResult} />
+            <ResultPanel
+              result={submitResult}
+              footer={
+                submitResult && !submitResult.error ? (
+                  submitResult.accepted ? (
+                    <AcceptedActions progress={submitResult.progress} onShare={(preset) => setShare({ problemId: problem._id, ...preset })} />
+                  ) : submitResult.submissionId ? (
+                    <SmartHints
+                      key={`submit:${problem._id}`}
+                      problemId={problem._id}
+                      kind="submit"
+                      request={{ submissionId: submitResult.submissionId }}
+                      onFocusLine={focusLine}
+                      onAskTutor={askTutor}
+                    />
+                  ) : null
+                ) : null
+              }
+            />
           )}
         </div>
       )}
@@ -563,6 +660,7 @@ const Workspace = () => {
         </div>
         <div className="flex items-center gap-1">
           <VoiceDock voice={voice} onOpen={() => setLeftTab('voice')} />
+          <ProgressChip />
           <ThemeToggle />
           <UserMenu />
         </div>
@@ -602,6 +700,8 @@ const Workspace = () => {
       >
         Your current {languageById(language).label} code for this problem will be replaced with the starter template.
       </ConfirmDialog>
+
+      <ShareDialog share={share} onClose={() => setShare(null)} />
     </div>
   );
 };

@@ -9,6 +9,14 @@ const axiosClient = axios.create({
   },
 });
 
+// Lets the server compute streaks and daily goals on the user's local calendar days.
+try {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (tz) axiosClient.defaults.headers.common['X-Timezone'] = tz;
+} catch {
+  /* Intl unavailable: the server falls back to UTC */
+}
+
 // Extracts a human-readable message from an axios error or API response.
 export const getErrorMessage = (error, fallback = 'Something went wrong') => {
   if (!error) return fallback;

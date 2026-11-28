@@ -45,6 +45,12 @@ const submissionSchema = new Schema({
   testCasesTotal: {  
     type: Number,
     default: 0
+  },
+  // Index of the first hidden test case that failed (-1 if none). Never sent to the
+  // client; the hint service uses it to reason about the failure.
+  failedTestIndex: {
+    type: Number,
+    default: -1
   }
 }, { 
   timestamps: true
