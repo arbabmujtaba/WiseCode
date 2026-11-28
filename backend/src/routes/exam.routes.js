@@ -92,6 +92,7 @@ if (env.exam.enabled) {
   router.post('/exams/:id/extend', admin, host.extendExam);
 
   router.get('/exams/:id/candidates', admin, host.listCandidates);
+  router.post('/exams/:id/candidates', admin, host.addCandidate);
   router.post('/exams/:id/candidates/import', admin, host.importCandidates);
   router.delete('/exams/:id/candidates/:candidateId', admin, host.deleteCandidate);
   router.post('/exams/:id/candidates/:candidateId/reset-binding', admin, host.resetBinding);

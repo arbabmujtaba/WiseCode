@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FileUp, Search, Trash2, Unlink, Upload } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FileUp, Search, Trash2, Unlink, Upload, UserPlus } from 'lucide-react';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui';
 import { useToast } from '../../components/ui/Toast';
@@ -54,95 +54,210 @@ function Importer({ exam, onImported }) {
   };
 
   return (
+    <div className="space-y-3">
+      <p className="text-sm text-base-content/60">
+        Columns: <code>rollNumber,name,group</code>. Group names must match this exam's groups (
+        {exam.groups.map((g) => g.name).join(', ')}).
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="btn btn-sm">
+          <FileUp size={14} /> Choose file
+          <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => readFile(e.target.files?.[0])} data-testid="csv-file" />
+        </label>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => (setCsv(SAMPLE), setPreview(null))}>
+          Insert example
+        </button>
+        <select className="select select-sm w-48" value={mode} onChange={(e) => (setMode(e.target.value), setPreview(null))}>
+          <option value="merge">Merge with existing</option>
+          <option value="replace">Replace all candidates</option>
+        </select>
+      </div>
+      <textarea
+        className="textarea w-full font-mono text-xs"
+        rows={6}
+        placeholder={SAMPLE}
+        value={csv}
+        onChange={(e) => (setCsv(e.target.value), setPreview(null))}
+        data-testid="csv-text"
+      />
+      <div className="flex gap-2">
+        <button className="btn btn-sm" disabled={!csv.trim() || busy} onClick={check} data-testid="csv-preview">
+          Preview
+        </button>
+        <button
+          className="btn btn-primary btn-sm"
+          disabled={!preview || preview.errors?.length > 0 || busy}
+          onClick={commit}
+          data-testid="csv-import"
+        >
+          {busy ? <span className="loading loading-spinner loading-xs" /> : <Upload size={14} />} Import
+        </button>
+      </div>
+      {error && <div className="alert alert-error alert-soft text-sm">{error}</div>}
+      {preview && (
+        <div className="space-y-2" data-testid="csv-result">
+          {preview.summary && (
+            <p className="text-sm">
+              {preview.summary.total} rows: {preview.summary.create} new, {preview.summary.update} updated, {preview.summary.unchanged}{' '}
+              unchanged, <span className={preview.summary.errors ? 'font-semibold text-error' : ''}>{preview.summary.errors} with errors</span>
+              {preview.summary.removed ? `, ${preview.summary.removed} existing removed` : ''}
+            </p>
+          )}
+          {preview.errors?.length > 0 && (
+            <ul className="max-h-40 overflow-y-auto rounded-lg bg-error/10 p-2 text-xs text-error">
+              {preview.errors.map((e, i) => (
+                <li key={i}>
+                  Line {e.line}
+                  {e.rollNumber ? ` (${e.rollNumber})` : ''}: {e.message}
+                </li>
+              ))}
+            </ul>
+          )}
+          {preview.rows?.length > 0 && (
+            <div className="max-h-56 overflow-auto rounded-lg border border-base-300">
+              <table className="table table-xs">
+                <thead>
+                  <tr>
+                    <th>Line</th>
+                    <th>Roll number</th>
+                    <th>Name</th>
+                    <th>Group</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.rows.map((r) => (
+                    <tr key={r.line}>
+                      <td>{r.line}</td>
+                      <td className="font-mono">{r.rollNumber}</td>
+                      <td>{r.name}</td>
+                      <td>{r.group}</td>
+                      <td>{r.action}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Add students one at a time: roll number, name, group, then Enter. The group stays selected for the next student.
+function ManualAdd({ exam, onAdded }) {
+  const toast = useToast();
+  const groups = exam.groups.map((g) => g.name);
+  const [rollNumber, setRollNumber] = useState('');
+  const [name, setName] = useState('');
+  const [group, setGroup] = useState(groups.length === 1 ? groups[0] : '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const rollRef = useRef(null);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const c = await host.addCandidate(exam.id, { rollNumber, name, group });
+      toast.success(`Added ${c.rollNumber} (${c.name})`);
+      setRollNumber('');
+      setName('');
+      onAdded();
+      rollRef.current?.focus();
+    } catch (err) {
+      setError(errorMessage(err, 'Could not add the student'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!groups.length) {
+    return <div className="alert alert-warning alert-soft text-sm">Add at least one group to this exam before adding students.</div>;
+  }
+
+  return (
+    <form className="space-y-3" onSubmit={submit} data-testid="manual-add">
+      <div className="grid gap-3 sm:grid-cols-[1fr_2fr_1fr_auto] sm:items-end">
+        <label className="form-control">
+          <span className="label-text mb-1 text-sm">1. Roll number</span>
+          <input
+            ref={rollRef}
+            className="input input-sm w-full font-mono"
+            value={rollNumber}
+            onChange={(e) => setRollNumber(e.target.value)}
+            placeholder="21CS001"
+            maxLength={40}
+            required
+            autoFocus
+            data-testid="manual-roll"
+          />
+        </label>
+        <label className="form-control">
+          <span className="label-text mb-1 text-sm">2. Name</span>
+          <input
+            className="input input-sm w-full"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Asha Rao"
+            maxLength={100}
+            required
+            data-testid="manual-name"
+          />
+        </label>
+        <label className="form-control">
+          <span className="label-text mb-1 text-sm">3. Group</span>
+          <select
+            className="select select-sm w-full"
+            value={group}
+            onChange={(e) => setGroup(e.target.value)}
+            required
+            data-testid="manual-group"
+          >
+            <option value="" disabled>
+              Choose group
+            </option>
+            {groups.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="submit"
+          className="btn btn-primary btn-sm"
+          disabled={busy || !rollNumber.trim() || !name.trim() || !group}
+          data-testid="manual-submit"
+        >
+          {busy ? <span className="loading loading-spinner loading-xs" /> : <UserPlus size={14} />} Add student
+        </button>
+      </div>
+      <p className="text-xs text-base-content/60">Press Enter to add. The form clears for the next student and keeps the same group.</p>
+      {error && <div className="alert alert-error alert-soft text-sm">{error}</div>}
+    </form>
+  );
+}
+
+function AddCandidates({ exam, onChanged }) {
+  const [how, setHow] = useState('manual');
+  return (
     <section className="card border border-base-300 bg-base-100">
       <div className="card-body gap-3">
-        <h2 className="card-title">Import roll list (CSV)</h2>
-        <p className="text-sm text-base-content/60">
-          Columns: <code>rollNumber,name,group</code>. Group names must match this exam's groups (
-          {exam.groups.map((g) => g.name).join(', ')}).
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="btn btn-sm">
-            <FileUp size={14} /> Choose file
-            <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => readFile(e.target.files?.[0])} data-testid="csv-file" />
-          </label>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => (setCsv(SAMPLE), setPreview(null))}>
-            Insert example
-          </button>
-          <select className="select select-sm w-48" value={mode} onChange={(e) => (setMode(e.target.value), setPreview(null))}>
-            <option value="merge">Merge with existing</option>
-            <option value="replace">Replace all candidates</option>
-          </select>
-        </div>
-        <textarea
-          className="textarea w-full font-mono text-xs"
-          rows={6}
-          placeholder={SAMPLE}
-          value={csv}
-          onChange={(e) => (setCsv(e.target.value), setPreview(null))}
-          data-testid="csv-text"
-        />
-        <div className="flex gap-2">
-          <button className="btn btn-sm" disabled={!csv.trim() || busy} onClick={check} data-testid="csv-preview">
-            Preview
-          </button>
-          <button
-            className="btn btn-primary btn-sm"
-            disabled={!preview || preview.errors?.length > 0 || busy}
-            onClick={commit}
-            data-testid="csv-import"
-          >
-            {busy ? <span className="loading loading-spinner loading-xs" /> : <Upload size={14} />} Import
-          </button>
-        </div>
-        {error && <div className="alert alert-error alert-soft text-sm">{error}</div>}
-        {preview && (
-          <div className="space-y-2" data-testid="csv-result">
-            {preview.summary && (
-              <p className="text-sm">
-                {preview.summary.total} rows: {preview.summary.create} new, {preview.summary.update} updated, {preview.summary.unchanged}{' '}
-                unchanged, <span className={preview.summary.errors ? 'font-semibold text-error' : ''}>{preview.summary.errors} with errors</span>
-                {preview.summary.removed ? `, ${preview.summary.removed} existing removed` : ''}
-              </p>
-            )}
-            {preview.errors?.length > 0 && (
-              <ul className="max-h-40 overflow-y-auto rounded-lg bg-error/10 p-2 text-xs text-error">
-                {preview.errors.map((e, i) => (
-                  <li key={i}>
-                    Line {e.line}
-                    {e.rollNumber ? ` (${e.rollNumber})` : ''}: {e.message}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {preview.rows?.length > 0 && (
-              <div className="max-h-56 overflow-auto rounded-lg border border-base-300">
-                <table className="table table-xs">
-                  <thead>
-                    <tr>
-                      <th>Line</th>
-                      <th>Roll number</th>
-                      <th>Name</th>
-                      <th>Group</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.rows.map((r) => (
-                      <tr key={r.line}>
-                        <td>{r.line}</td>
-                        <td className="font-mono">{r.rollNumber}</td>
-                        <td>{r.name}</td>
-                        <td>{r.group}</td>
-                        <td>{r.action}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="card-title">Add students</h2>
+          <div role="tablist" className="tabs tabs-box tabs-sm w-fit">
+            <button type="button" role="tab" className={`tab ${how === 'manual' ? 'tab-active' : ''}`} onClick={() => setHow('manual')}>
+              One by one
+            </button>
+            <button type="button" role="tab" className={`tab ${how === 'csv' ? 'tab-active' : ''}`} onClick={() => setHow('csv')}>
+              Import CSV
+            </button>
           </div>
-        )}
+        </div>
+        {how === 'manual' ? <ManualAdd exam={exam} onAdded={onChanged} /> : <Importer exam={exam} onImported={onChanged} />}
       </div>
     </section>
   );
@@ -183,7 +298,7 @@ export default function Candidates({ exam, onChanged }) {
 
   return (
     <div className="space-y-4">
-      {exam.status !== 'ended' && <Importer exam={exam} onImported={() => (load(), onChanged())} />}
+      {exam.status !== 'ended' && <AddCandidates exam={exam} onChanged={() => (load(), onChanged())} />}
       <section className="card border border-base-300 bg-base-100">
         <div className="card-body gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -193,7 +308,7 @@ export default function Candidates({ exam, onChanged }) {
               <input type="search" placeholder="Roll number, name or group" value={search} onChange={(e) => setSearch(e.target.value)} />
             </label>
           </div>
-          {list && !list.length && <EmptyState title="No candidates">Import a roll list above.</EmptyState>}
+          {list && !list.length && <EmptyState title="No candidates">Add students above, one by one or from a CSV file.</EmptyState>}
           {list?.length > 0 && (
             <div className="overflow-x-auto">
               <table className="table table-sm" data-testid="candidates-table">

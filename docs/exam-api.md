@@ -620,6 +620,18 @@ attempts get a `reopened` event. A per-candidate extension before that candidate
 
 ### 6.4 Candidates
 
+#### `POST /api/exam/exams/:id/candidates`
+
+Adds one candidate. Uses the same rules as a CSV row below.
+
+```json
+{ "rollNumber": "21CS001", "name": "Asha Rao", "group": "A" }
+```
+
+Response `201 { id, rollNumber, name, group }`. Errors: `400 VALIDATION_ERROR` with `errors: string[]`,
+`409 DUPLICATE_ROLL` if the roll number is already in this exam, `409 INVALID_STATUS` once the exam has
+ended.
+
 #### `POST /api/exam/exams/:id/candidates/import`
 
 ```json

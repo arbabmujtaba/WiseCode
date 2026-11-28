@@ -47,6 +47,7 @@ export const host = {
   regenerateCode: (id) => data(axiosClient.post(`${E(id)}/access-code`)),
 
   candidates: (id, search) => data(axiosClient.get(`${E(id)}/candidates`, { params: search ? { search } : {} })),
+  addCandidate: (id, candidate) => data(axiosClient.post(`${E(id)}/candidates`, candidate)),
   importCandidates: (id, csv, { dryRun, mode = 'merge' }) =>
     data(axiosClient.post(`${E(id)}/candidates/import`, { csv, dryRun, mode })),
   deleteCandidate: (id, candidateId) => data(axiosClient.delete(`${E(id)}/candidates/${candidateId}`)),

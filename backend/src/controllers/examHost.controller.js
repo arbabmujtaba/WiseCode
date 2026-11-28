@@ -437,6 +437,19 @@ const HEADER_ALIASES = {
 };
 const ROLL_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,39}$/;
 
+// Normalises and validates one roll-list entry (shared by CSV import and single add).
+const checkCandidate = (exam, rollRaw, nameRaw, groupRawIn, groups = new Map(exam.groups.map((g) => [g.name.toLowerCase(), g.name]))) => {
+  const rollNumber = String(rollRaw || '').trim().toUpperCase();
+  const name = String(nameRaw || '').trim();
+  const groupRaw = String(groupRawIn || '').trim();
+  const problems = [];
+  if (!ROLL_RE.test(rollNumber)) problems.push('roll number must be 1-40 letters, digits or . _ / -');
+  if (!name || name.length > 100) problems.push('name must be 1-100 characters');
+  const group = groups.get(groupRaw.toLowerCase());
+  if (!group) problems.push(`group "${groupRaw}" does not exist in this exam (${exam.groups.map((g) => g.name).join(', ') || 'no groups yet'})`);
+  return { rollNumber, name, group, problems };
+};
+
 const parseRoster = (csv, exam) => {
   const rows = parseCsv(csv);
   if (!rows.length) return { rows: [], errors: [{ line: 1, message: 'The file is empty' }], dataRows: 0 };
@@ -461,14 +474,7 @@ const parseRoster = (csv, exam) => {
   const errors = [];
   rows.slice(1).forEach((r, i) => {
     const line = i + 2;
-    const rollNumber = String(r[col.rollNumber] || '').trim().toUpperCase();
-    const name = String(r[col.name] || '').trim();
-    const groupRaw = String(r[col.group] || '').trim();
-    const problems = [];
-    if (!ROLL_RE.test(rollNumber)) problems.push('roll number must be 1-40 letters, digits or . _ / -');
-    if (!name || name.length > 100) problems.push('name must be 1-100 characters');
-    const group = groups.get(groupRaw.toLowerCase());
-    if (!group) problems.push(`group "${groupRaw}" does not exist in this exam (${exam.groups.map((g) => g.name).join(', ') || 'no groups yet'})`);
+    const { rollNumber, name, group, problems } = checkCandidate(exam, r[col.rollNumber], r[col.name], r[col.group], groups);
     if (seen.has(rollNumber)) problems.push(`duplicate roll number (also on line ${seen.get(rollNumber)})`);
     seen.set(rollNumber, line);
     if (problems.length) errors.push({ line, rollNumber, message: problems.join('; ') });
@@ -530,6 +536,26 @@ const importCandidates = handle(async (req, res) => {
   if (ops.length) await ExamCandidate.bulkWrite(ops, { ordered: false });
   monitor.publishRefresh(exam._id, 'candidates');
   res.json({ dryRun: false, mode, summary, rows: preview, errors: [] });
+});
+
+const addCandidate = handle(async (req, res) => {
+  const exam = await loadExam(req.params.id);
+  requireStatus(exam, ['draft', ...ACTIVE], 'add candidates to');
+  const body = req.body || {};
+  const { rollNumber, name, group, problems } = checkCandidate(exam, body.rollNumber, body.name, body.group);
+  if (problems.length) throw validationFailed(problems);
+  if (await ExamCandidate.exists({ examId: exam._id, rollNumber })) {
+    throw examError(409, 'DUPLICATE_ROLL', `Roll number ${rollNumber} is already in this exam`);
+  }
+  let candidate;
+  try {
+    candidate = await ExamCandidate.create({ examId: exam._id, rollNumber, name, group });
+  } catch (err) {
+    if (err?.code === 11000) throw examError(409, 'DUPLICATE_ROLL', `Roll number ${rollNumber} is already in this exam`);
+    throw err;
+  }
+  monitor.publishRefresh(exam._id, 'candidates');
+  res.status(201).json({ id: String(candidate._id), rollNumber, name, group });
 });
 
 const listCandidates = handle(async (req, res) => {
@@ -894,6 +920,7 @@ module.exports = {
   extendExam,
   listProblems,
   importCandidates,
+  addCandidate,
   listCandidates,
   deleteCandidate,
   resetBinding,
