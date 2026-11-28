@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Bot, CheckCircle2, Code2, PlayCircle, Trophy } from 'lucide-react';
 import { Logo } from '../ui';
 import { ThemeToggle } from './Navbar';
-import { CursorFollower, FloatingShapes, ParticleGlobe, usePointerVars } from './AuthScene';
+import { CursorFollower, FloatingShapes, ParticleGlobe, usePointerMotion } from './AuthScene';
 
 const FEATURES = [
   { icon: Code2, title: '369+ curated problems', text: 'Arrays to DP, filtered by topic and difficulty.' },
@@ -14,8 +14,7 @@ const FEATURES = [
 export default function AuthLayout({ title, subtitle, children }) {
   const rootRef = useRef(null);
   const cardRef = useRef(null);
-  usePointerVars(rootRef, 0.1);
-  usePointerVars(cardRef, 0.14);
+  usePointerMotion(rootRef, cardRef);
 
   return (
     <div ref={rootRef} className="auth-root grid min-h-screen lg:grid-cols-2">
@@ -38,8 +37,8 @@ export default function AuthLayout({ title, subtitle, children }) {
           </h2>
           <ul className="mt-10 space-y-5">
             {FEATURES.map(({ icon: Icon, title: t, text }, i) => (
-              <li key={t} className="auth-feature flex gap-4" style={{ animationDelay: `${0.4 + i * 0.12}s` }}>
-                <span className="auth-feature-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/20 text-primary shadow-lg shadow-primary/20 backdrop-blur">
+              <li key={t} className="auth-feature flex gap-4" style={{ animationDelay: `${0.15 + i * 0.06}s` }}>
+                <span className="auth-feature-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/20 text-primary shadow-lg shadow-primary/20">
                   <Icon size={20} aria-hidden="true" />
                 </span>
                 <div>
@@ -51,7 +50,7 @@ export default function AuthLayout({ title, subtitle, children }) {
           </ul>
         </div>
         <div className="auth-parallax relative" style={{ '--depth': 22 }}>
-          <div className="auth-bob rounded-box border border-base-content/10 bg-base-100/60 p-4 font-mono text-xs shadow-2xl shadow-primary/20 backdrop-blur-md">
+          <div className="auth-bob rounded-box border border-base-content/10 bg-base-100/85 p-4 font-mono text-xs shadow-2xl shadow-primary/20">
             <div className="mb-2 flex items-center gap-2 text-success">
               <CheckCircle2 size={14} /> Accepted · 3/3 test cases · 68 ms
             </div>
@@ -75,7 +74,12 @@ export default function AuthLayout({ title, subtitle, children }) {
         </div>
         <div className="auth-stage flex flex-1 items-center justify-center px-4 pb-16">
           <div ref={cardRef} className="auth-card w-full max-w-md p-8 sm:p-10">
-            <div className="auth-glare" aria-hidden="true" />
+            <div className="auth-border" aria-hidden="true">
+              <span />
+            </div>
+            <div className="auth-glare" aria-hidden="true">
+              <span />
+            </div>
             <div className="auth-card-body">
               <h1 className="text-3xl font-bold">{title}</h1>
               <p className="mt-1 mb-8 text-base-content/60">{subtitle}</p>

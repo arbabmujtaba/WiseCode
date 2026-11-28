@@ -1,10 +1,8 @@
-/* Animated 3D login/signup scene. Scoped to .auth-* classes. */
+/* Animated 3D login/signup scene. Scoped to .auth-* classes.
+   Everything that moves animates transform/opacity only, so it runs on the GPU compositor.
+   Pointer-driven transforms are written by usePointerMotion() in AuthScene.jsx. */
 
 .auth-root {
-  --mx: 50%;
-  --my: 40%;
-  --px: 0;
-  --py: 0;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -14,40 +12,38 @@
     var(--color-base-200);
 }
 
-/* Spotlight that follows the pointer across the whole page. */
+/* Spotlight that follows the pointer: a fixed gradient circle moved with transform. */
 .auth-spotlight {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 720px;
+  height: 720px;
+  margin: -360px 0 0 -360px;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(
-    600px circle at var(--mx) var(--my),
-    color-mix(in oklab, var(--color-primary) 16%, transparent),
-    transparent 60%
-  );
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-primary) 16%, transparent), transparent);
+  transform: translate3d(50vw, 40vh, 0);
+  will-change: transform;
 }
 
-/* Drifting aurora blobs. */
+/* Aurora blobs. A soft radial gradient looks like a blurred circle without the cost of
+   filter: blur(). They are static on purpose: animating three viewport-sized translucent
+   layers cost more GPU fill rate per frame than everything else in the scene combined. */
 .auth-aurora {
+  --blob: var(--color-primary);
   position: absolute;
   z-index: 0;
-  width: 42rem;
-  height: 42rem;
+  width: 48rem;
+  height: 48rem;
   border-radius: 9999px;
-  filter: blur(90px);
+  background: radial-gradient(closest-side, var(--blob), color-mix(in oklab, var(--blob) 40%, transparent) 45%, transparent);
   opacity: 0.35;
   pointer-events: none;
-  animation: auth-aurora 18s ease-in-out infinite alternate;
 }
-.auth-aurora.a1 { top: -14rem; left: -10rem; background: var(--color-primary); }
-.auth-aurora.a2 { bottom: -16rem; right: -12rem; background: var(--color-secondary); animation-duration: 22s; animation-delay: -6s; }
-.auth-aurora.a3 { top: 30%; left: 35%; width: 26rem; height: 26rem; background: var(--color-accent); opacity: 0.18; animation-duration: 26s; animation-delay: -12s; }
-
-@keyframes auth-aurora {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(6rem, 4rem, 0) scale(1.15); }
-  100% { transform: translate3d(-4rem, 7rem, 0) scale(0.92); }
-}
+.auth-aurora.a1 { top: -17rem; left: -13rem; }
+.auth-aurora.a2 { bottom: -19rem; right: -15rem; --blob: var(--color-secondary); }
+.auth-aurora.a3 { top: 26%; left: 32%; width: 32rem; height: 32rem; --blob: var(--color-accent); opacity: 0.18; }
 
 /* Perspective grid floor that scrolls toward the viewer. */
 .auth-floor {
@@ -59,22 +55,30 @@
   z-index: 0;
   pointer-events: none;
   transform-origin: 50% 100%;
+  overflow: hidden;
   transform: perspective(600px) rotateX(68deg);
+  mask-image: linear-gradient(to top, black 10%, transparent 85%);
+  opacity: 0.5;
+}
+/* The grid is one cell taller than the floor and slides by one cell (transform, not
+   background-position, so it is never repainted). */
+.auth-floor::before {
+  content: '';
+  position: absolute;
+  inset: -56px 0 0 0;
   background-image:
     linear-gradient(to right, color-mix(in oklab, var(--color-primary) 35%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in oklab, var(--color-primary) 35%, transparent) 1px, transparent 1px);
   background-size: 56px 56px;
-  mask-image: linear-gradient(to top, black 10%, transparent 85%);
+  will-change: transform;
   animation: auth-floor 3.5s linear infinite;
-  opacity: 0.5;
 }
 @keyframes auth-floor {
-  to { background-position: 0 56px; }
+  to { transform: translate3d(0, 56px, 0); }
 }
 
-/* Pointer parallax: each layer moves by its --depth. */
+/* Pointer parallax: usePointerMotion() offsets each layer by its --depth. */
 .auth-parallax {
-  transform: translate3d(calc(var(--px) * var(--depth, 20) * -1px), calc(var(--py) * var(--depth, 20) * -1px), 0);
   will-change: transform;
 }
 
@@ -154,19 +158,18 @@
 .auth-stage {
   perspective: 1100px;
 }
+/* No backdrop-filter: blurring the animated scene behind the card cost a full re-blur every frame. */
 .auth-card {
   position: relative;
   transform-style: preserve-3d;
-  transform: rotateX(calc(var(--py) * -7deg)) rotateY(calc(var(--px) * 9deg));
-  transition: transform 0.15s ease-out;
+  will-change: transform;
   border-radius: calc(var(--radius-box) * 1.6);
-  background: color-mix(in oklab, var(--color-base-100) 72%, transparent);
-  backdrop-filter: blur(18px) saturate(140%);
+  background: color-mix(in oklab, var(--color-base-100) 86%, transparent);
   border: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
   box-shadow:
     0 30px 80px -20px color-mix(in oklab, var(--color-primary) 35%, transparent),
     0 0 0 1px color-mix(in oklab, var(--color-base-100) 30%, transparent) inset;
-  animation: auth-card-in 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+  animation: auth-card-in 0.55s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
 }
 @keyframes auth-card-in {
   from { opacity: 0; transform: translateY(40px) rotateX(18deg) scale(0.94); }
@@ -178,48 +181,51 @@
   transform: translateZ(40px);
 }
 
-/* Animated conic border. */
-.auth-card::before {
-  content: '';
+/* Animated border: a static mask cut to a thin ring, with a conic gradient spinning
+   inside it via transform (animating the gradient angle repainted the card every frame). */
+.auth-border {
   position: absolute;
   inset: -1px;
   border-radius: inherit;
   padding: 1.5px;
-  background: conic-gradient(
-    from var(--auth-angle),
-    transparent 0 55%,
-    var(--color-primary),
-    var(--color-secondary),
-    var(--color-accent),
-    transparent 95%
-  );
+  overflow: hidden;
+  pointer-events: none;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: auth-border 5s linear infinite;
-  pointer-events: none;
 }
-@property --auth-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
+.auth-border > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(transparent 0 55%, var(--color-primary), var(--color-secondary), var(--color-accent), transparent 95%);
+  will-change: transform;
+  animation: auth-border 5s linear infinite;
 }
 @keyframes auth-border {
-  to { --auth-angle: 360deg; }
+  to { transform: rotate(360deg); }
 }
 
-/* Moving glare on the card surface. */
+/* Moving glare: a fixed gradient circle shifted with transform by usePointerMotion(). */
 .auth-glare {
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(
-    420px circle at calc(50% + var(--px) * 50%) calc(50% + var(--py) * 50%),
-    color-mix(in oklab, white 14%, transparent),
-    transparent 60%
-  );
-  mix-blend-mode: soft-light;
+}
+.auth-glare > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 504px;
+  height: 504px;
+  margin: -252px 0 0 -252px;
+  background: radial-gradient(closest-side, color-mix(in oklab, white 9%, transparent), transparent);
+  will-change: transform;
 }
 
 /* Staggered entrance for form contents. */
@@ -228,16 +234,16 @@
 .auth-card-body > p,
 .auth-card-body > [role='alert'],
 .auth-card-body > [role='status'] {
-  animation: auth-rise 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+  animation: auth-rise 0.4s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
 }
-.auth-card-body > h1 { animation-delay: 0.15s; }
-.auth-card-body > p { animation-delay: 0.22s; }
-.auth-card-body form > :nth-child(1) { animation-delay: 0.3s; }
-.auth-card-body form > :nth-child(2) { animation-delay: 0.38s; }
-.auth-card-body form > :nth-child(3) { animation-delay: 0.46s; }
-.auth-card-body form > :nth-child(4) { animation-delay: 0.54s; }
+.auth-card-body > h1 { animation-delay: 0.08s; }
+.auth-card-body > p { animation-delay: 0.12s; }
+.auth-card-body form > :nth-child(1) { animation-delay: 0.16s; }
+.auth-card-body form > :nth-child(2) { animation-delay: 0.2s; }
+.auth-card-body form > :nth-child(3) { animation-delay: 0.24s; }
+.auth-card-body form > :nth-child(4) { animation-delay: 0.28s; }
 @keyframes auth-rise {
-  from { opacity: 0; transform: translate3d(0, 16px, 0); filter: blur(4px); }
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
 }
 
 /* Inputs lift and glow on focus. */
@@ -285,7 +291,7 @@
   to { transform: translate3d(0, 6px, 0); }
 }
 .auth-feature {
-  animation: auth-rise 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+  animation: auth-rise 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
   transition: transform 0.25s ease;
 }
 .auth-feature:hover {
@@ -330,6 +336,7 @@
   top: 0;
   left: 0;
   border-radius: 9999px;
+  will-change: transform;
   transition: opacity 0.2s ease;
 }
 .auth-cursor-ring {
