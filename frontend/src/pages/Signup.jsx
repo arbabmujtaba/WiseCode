@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useDispatch, useSelector } from 'react-redux';
-import { NavLink } from 'react-router';
+import { NavLink, useNavigate } from 'react-router';
 import { AlertCircle, Check, UserPlus, X } from 'lucide-react';
 import { clearAuthError, registerUser } from '../store/authSlice';
 import AuthLayout from '../components/layout/AuthLayout';
@@ -28,6 +28,7 @@ const signupSchema = z.object({
 
 function Signup() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { loading, error } = useSelector((state) => state.auth);
   const {
     register,
@@ -44,7 +45,15 @@ function Signup() {
   const score = PASSWORD_RULES.filter((r) => r.test(password)).length;
   const meterColor = score <= 2 ? 'progress-error' : score <= 4 ? 'progress-warning' : 'progress-success';
 
-  const onSubmit = (data) => dispatch(registerUser(data));
+  const onSubmit = async (data) => {
+    const result = await dispatch(registerUser(data));
+    if (registerUser.fulfilled.match(result)) {
+      navigate('/login', {
+        replace: true,
+        state: { registered: true, emailId: data.emailId.trim() },
+      });
+    }
+  };
 
   return (
     <AuthLayout title="Create your account" subtitle="Start practising in under a minute.">

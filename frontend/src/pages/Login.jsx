@@ -3,8 +3,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useDispatch, useSelector } from 'react-redux';
-import { NavLink } from 'react-router';
-import { AlertCircle, LogIn } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router';
+import { AlertCircle, CheckCircle2, LogIn } from 'lucide-react';
 import { clearAuthError, loginUser } from '../store/authSlice';
 import AuthLayout from '../components/layout/AuthLayout';
 import FormField from '../components/ui/FormField';
@@ -16,12 +16,17 @@ const loginSchema = z.object({
 
 function Login() {
   const dispatch = useDispatch();
+  const location = useLocation();
+  const justRegistered = location.state?.registered === true;
   const { loading, error } = useSelector((state) => state.auth);
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({ resolver: zodResolver(loginSchema) });
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { emailId: location.state?.emailId || '' },
+  });
 
   useEffect(() => {
     dispatch(clearAuthError());
@@ -31,6 +36,12 @@ function Login() {
 
   return (
     <AuthLayout title="Welcome back" subtitle="Sign in to continue solving.">
+      {justRegistered && !error && (
+        <div role="status" className="alert alert-success alert-soft mb-5 text-sm">
+          <CheckCircle2 size={16} /> <span>Account created successfully. Please sign in.</span>
+        </div>
+      )}
+
       {error && (
         <div role="alert" className="alert alert-error alert-soft mb-5 text-sm">
           <AlertCircle size={16} /> <span>{error}</span>

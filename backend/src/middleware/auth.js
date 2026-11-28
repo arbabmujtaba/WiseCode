@@ -11,7 +11,8 @@ const authenticateToken = async (token) => {
   const payload = jwt.verify(token, env.jwtKey);
   if (!payload?._id) throw new Error('Invalid token');
 
-  if (await redisClient.exists(`token:${token}`)) throw new Error('Session has ended');
+  // If Redis is unavailable, skip the block-list check rather than locking every user out.
+  if (redisClient.isReady && (await redisClient.exists(`token:${token}`))) throw new Error('Session has ended');
 
   const user = await User.findById(payload._id);
   if (!user) throw new Error("User doesn't exist");

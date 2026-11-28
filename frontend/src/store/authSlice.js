@@ -23,7 +23,9 @@ export const loginUser = createAsyncThunk('auth/login', async (credentials, { re
 
 export const checkAuth = createAsyncThunk('auth/check', async (_, { rejectWithValue }) => {
   try {
-    const { data } = await axiosClient.get('/user/check');
+    // Timeout so the start-up spinner can't hang forever if the API never answers.
+    // 60 s leaves room for a Render free-tier cold start.
+    const { data } = await axiosClient.get('/user/check', { timeout: 60000 });
     return data.user;
   } catch (error) {
     // 401 simply means "not signed in"; it is not an error worth showing.
@@ -82,9 +84,21 @@ const authSlice = createSlice({
       .addCase(logoutUser.fulfilled, signedOut)
       // Even if the server call fails, drop the local session.
       .addCase(logoutUser.rejected, signedOut)
-      .addCase(deleteAccount.fulfilled, signedOut);
+      .addCase(deleteAccount.fulfilled, signedOut)
+      // Registering creates the account but does not sign the user in.
+      .addCase(registerUser.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(registerUser.fulfilled, (state) => {
+        state.loading = false;
+      })
+      .addCase(registerUser.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || 'Something went wrong';
+      });
 
-    for (const thunk of [loginUser, registerUser]) {
+    for (const thunk of [loginUser]) {
       builder
         .addCase(thunk.pending, (state) => {
           state.loading = true;

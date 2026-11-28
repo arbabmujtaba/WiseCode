@@ -8,8 +8,15 @@ const { attachVoiceServer } = require('./services/ai/voiceProxy');
 const start = async () => {
   try {
     assertRequiredEnv();
-    await Promise.all([connectDB(), redisClient.connect()]);
+    await connectDB();
     console.log('DB connected');
+
+    // Redis only holds the logout block list, so don't let it block startup.
+    // The client keeps retrying in the background until it connects.
+    redisClient
+      .connect()
+      .then(() => console.log('Redis connected'))
+      .catch((err) => console.error('Redis connect failed:', err.message));
 
     const server = app.listen(env.port, () => console.log(`Server listening on port ${env.port}`));
     attachVoiceServer(server); // ws://<host>/api/ai/live

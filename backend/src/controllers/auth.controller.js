@@ -50,8 +50,8 @@ const register = async (req, res) => {
       role: 'user',
     });
 
-    issueSession(res, user);
-    res.status(201).json({ user: publicUser(user), message: 'Registered successfully' });
+    // No session here: the user must sign in after registering.
+    res.status(201).json({ user: publicUser(user), message: 'Account created successfully. Please sign in.' });
   } catch (err) {
     const message = duplicateEmail(err) ? 'An account with this email already exists' : err.message;
     res.status(400).json({ message });
@@ -76,17 +76,20 @@ const login = async (req, res) => {
 };
 
 const logout = async (req, res) => {
-  try {
-    const { token } = req.cookies;
-    const payload = jwt.decode(token);
-    await redisClient.set(`token:${token}`, 'Blocked');
-    await redisClient.expireAt(`token:${token}`, payload.exp);
+  const { token } = req.cookies;
+  const payload = token ? jwt.decode(token) : null;
 
-    clearSessionCookie(res);
-    res.json({ message: 'Logged out successfully' });
-  } catch (err) {
-    res.status(503).json({ message: err.message });
+  // Block-list the token if Redis is up; always clear the cookie either way.
+  if (payload?.exp && redisClient.isReady) {
+    try {
+      await redisClient.set(`token:${token}`, 'Blocked', { EXAT: payload.exp });
+    } catch (err) {
+      console.error('Could not block-list token:', err.message);
+    }
   }
+
+  clearSessionCookie(res);
+  res.json({ message: 'Logged out successfully' });
 };
 
 // Admin-only: create a user or another admin.
