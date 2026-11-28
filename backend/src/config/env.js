@@ -7,7 +7,7 @@ const list = (value, fallback) =>
     .map((v) => v.trim())
     .filter(Boolean);
 
-const REQUIRED = ['DB_CONNECT_STRING', 'JWT_KEY', 'REDIS_PASS'];
+const REQUIRED = ['DB_CONNECT_STRING', 'JWT_KEY'];
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -24,6 +24,8 @@ const env = {
   cookieSameSite: process.env.COOKIE_SAMESITE || 'lax',
 
   redis: {
+    // REDIS_URL (e.g. Render Key Value: redis://red-xxxx:6379) takes precedence over host/port/password.
+    url: process.env.REDIS_URL,
     username: process.env.REDIS_USERNAME || 'default',
     password: process.env.REDIS_PASS,
     host: process.env.REDIS_HOST || 'localhost',
@@ -56,6 +58,7 @@ env.gemini.liveModels = [...new Set(env.gemini.liveModels)];
 
 const assertRequiredEnv = () => {
   const missing = REQUIRED.filter((k) => !process.env[k]);
+  if (!process.env.REDIS_URL && !process.env.REDIS_PASS) missing.push('REDIS_URL or REDIS_PASS');
   if (missing.length) throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
 };
 
