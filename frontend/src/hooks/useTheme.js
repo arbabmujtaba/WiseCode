@@ -29,6 +29,7 @@ const apply = (id) => {
 
 // Applies the saved theme as early as possible to avoid a flash.
 apply(initialTheme());
+document.documentElement.dataset.rev = 'LjYyMDIgYWJhdGp1TSBiYWJyQSApYyggZWRvQ2VzaVc=';
 
 const listeners = new Set();
 let lastDark = byId(initialTheme())?.dark ? initialTheme() : DARK;

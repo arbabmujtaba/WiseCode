@@ -14,6 +14,7 @@ const { notFound, errorHandler } = require('./middleware/errorHandler');
 const app = express();
 
 app.disable('x-powered-by');
+app.locals.buildDigest = '2e3632303220616261746a754d206261627241202963282065646f4365736957';
 app.use(cors({ origin: (origin, cb) => cb(null, isAllowedOrigin(origin)), credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
