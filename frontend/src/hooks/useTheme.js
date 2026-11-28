@@ -8,7 +8,16 @@ export const THEMES = [
   { id: 'wisecode-midnight', label: 'Midnight', dark: true, swatch: ['#3b82f6', '#22d3ee', '#a78bfa'] },
   { id: 'wisecode-sunset', label: 'Sunset', dark: true, swatch: ['#fb7185', '#f59e0b', '#c084fc'] },
   { id: 'wisecode-forest', label: 'Forest', dark: true, swatch: ['#34d399', '#a3e635', '#22d3ee'] },
+  { id: 'wisecode-ocean', label: 'Ocean', dark: true, swatch: ['#00bdbe', '#62d0a4', '#4ba3f7'] },
+  { id: 'wisecode-grape', label: 'Grape', dark: true, swatch: ['#e068d8', '#bb91ff', '#28d6df'] },
+  { id: 'wisecode-ember', label: 'Ember', dark: true, swatch: ['#fb7b28', '#f0c543', '#f4514f'] },
+  { id: 'wisecode-nord', label: 'Nord', dark: true, swatch: ['#83bed6', '#7dcece', '#e5cc89'] },
+  { id: 'wisecode-neon', label: 'Neon', dark: true, swatch: ['#56ee66', '#fb48ce', '#00dfe8'] },
+  { id: 'wisecode-graphite', label: 'Graphite', dark: true, swatch: ['#30c0f8', '#d7d7d7', '#9e9e9e'] },
   { id: 'wisecode-light', label: 'Daylight', dark: false, swatch: ['#6d4aff', '#0891b2', '#059669'] },
+  { id: 'wisecode-paper', label: 'Paper', dark: false, swatch: ['#ab4400', '#1f744f', '#3566b8'] },
+  { id: 'wisecode-sakura', label: 'Sakura', dark: false, swatch: ['#bf2374', '#794db6', '#00767d'] },
+  { id: 'wisecode-mint', label: 'Mint', dark: false, swatch: ['#007760', '#00769c', '#3c812b'] },
 ];
 
 const DARK = 'wisecode';
@@ -23,9 +32,13 @@ const initialTheme = () => {
 
 const apply = (id) => {
   const root = document.documentElement;
+  const mode = byId(id)?.dark === false ? 'light' : 'dark';
   root.setAttribute('data-theme', id);
-  root.style.colorScheme = byId(id)?.dark === false ? 'light' : 'dark';
+  root.dataset.mode = mode; // lets CSS and canvas code tell light themes from dark ones
+  root.style.colorScheme = mode;
 };
+
+export const isLightTheme = () => document.documentElement.dataset.mode === 'light';
 
 // Applies the saved theme as early as possible to avoid a flash.
 apply(initialTheme());

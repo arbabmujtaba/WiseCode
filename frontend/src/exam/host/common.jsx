@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import { isLightTheme } from '../../hooks/useTheme';
 
 const STATUS = {
   draft: 'badge-ghost',
@@ -29,7 +30,7 @@ export function CodeView({ code, language, height = 320 }) {
           height="100%"
           language={MONACO[language] || 'plaintext'}
           value={code || ''}
-          theme={document.documentElement.getAttribute('data-theme') === 'wisecode-light' ? 'light' : 'vs-dark'}
+          theme={isLightTheme() ? 'light' : 'vs-dark'}
           options={{ readOnly: true, minimap: { enabled: false }, scrollBeyondLastLine: false, fontSize: 12, automaticLayout: true }}
         />
       </Suspense>

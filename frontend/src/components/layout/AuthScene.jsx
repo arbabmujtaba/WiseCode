@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { isLightTheme } from '../../hooks/useTheme';
 import './auth-scene.css';
 
 // Animated 3D pieces for the login/signup screens. No 3D library: a 2D canvas
@@ -13,7 +14,6 @@ import './auth-scene.css';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const finePointer = () => window.matchMedia?.('(pointer: fine)').matches;
-const isLightTheme = () => document.documentElement.dataset.theme === 'wisecode-light';
 const clamp = (v, min = -1, max = 1) => Math.min(max, Math.max(min, v));
 
 // Small cache of solid circle sprites, keyed by colour. Much cheaper than arc()+fill()

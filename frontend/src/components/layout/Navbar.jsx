@@ -25,23 +25,34 @@ export function ThemeToggle() {
   const { theme, themes, setTheme } = useTheme();
   const current = themes.find((t) => t.id === theme) || themes[0];
   return (
-    <Dropdown label={`Theme: ${current.label}`} className="w-48" trigger={<Palette size={18} className="text-base-content/80" />}>
-      <li className="menu-title">Theme</li>
-      {themes.map((t) => (
-        <li key={t.id}>
-          <button
-            type="button"
-            role="menuitemradio"
-            aria-checked={t.id === theme}
-            onClick={(e) => setTheme(t.id, { x: e.clientX, y: e.clientY })}
-            className={t.id === theme ? 'text-primary' : ''}
-          >
-            <Swatch colors={t.swatch} />
-            <span className="flex-1">{t.label}</span>
-            {t.id === theme && <Check size={14} />}
-          </button>
-        </li>
-      ))}
+    <Dropdown
+      label={`Theme: ${current.label}`}
+      className="max-h-[70vh] w-48 flex-nowrap overflow-y-auto"
+      trigger={<Palette size={18} className="text-base-content/80" />}
+    >
+      {[
+        ['Dark', themes.filter((t) => t.dark)],
+        ['Light', themes.filter((t) => !t.dark)],
+      ].map(([title, list]) => [
+        <li key={title} className="menu-title">
+          {title}
+        </li>,
+        ...list.map((t) => (
+          <li key={t.id}>
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={t.id === theme}
+              onClick={(e) => setTheme(t.id, { x: e.clientX, y: e.clientY })}
+              className={t.id === theme ? 'text-primary' : ''}
+            >
+              <Swatch colors={t.swatch} />
+              <span className="flex-1">{t.label}</span>
+              {t.id === theme && <Check size={14} />}
+            </button>
+          </li>
+        )),
+      ])}
     </Dropdown>
   );
 }
